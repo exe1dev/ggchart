@@ -5,7 +5,10 @@ import type { Periodo } from './dati/tipi';
 import type { Trade } from './trade/trade';
 
 export interface Indicatore { nome: string; parametri?: number[] }
-export interface Cella { simbolo: string; periodo: Periodo; indicatori: Indicatore[]; /** istante a cui è fermo il grafico; assente = adesso */ ancora?: number }
+export type TipoGrafico = 'candle_solid' | 'candle_stroke' | 'ohlc' | 'area';
+export type Scala = 'normal' | 'logarithm' | 'percentage';
+export interface Spazio { nome: string; celle: Cella[]; disposizione: 1 | 2 | 4 }
+export interface Cella { simbolo: string; periodo: Periodo; indicatori: Indicatore[]; tipo?: TipoGrafico; scala?: Scala; /** istante a cui è fermo il grafico; assente = adesso */ ancora?: number }
 export interface Punto { timestamp?: number; value?: number }
 export interface Disegno { id: string; tipo: string; punti: Punto[]; colore?: string; testo?: string }
 export interface Avviso { id: string; simbolo: string; prezzo: number; /** da che parte era il prezzo quando è stato messo */ da: 'sotto' | 'sopra'; scattato?: number }
@@ -20,6 +23,10 @@ export interface Stato {
   trade: Trade[];
   avvisi: Avviso[];
   disegni: Record<string, Disegno[]>;
+  /** nasconde i disegni senza cancellarli */
+  disegniNascosti: boolean;
+  /** disposizioni salvate con un nome: simboli, timeframe, indicatori */
+  spazi: Spazio[];
   tema: 'scuro' | 'chiaro';
   fuso: string;
   conto: { capitale: number; rischio: number };
@@ -44,10 +51,13 @@ export const INIZIALE: Stato = {
   trade: [],
   avvisi: [],
   disegni: {},
+  disegniNascosti: false,
+  spazi: [],
   tema: 'scuro',
   fuso: Intl.DateTimeFormat().resolvedOptions().timeZone,
   conto: { capitale: 10_000, rischio: 1 },
-  pannello: 'lista',
+  // sul telefono il grafico viene prima: i pannelli si aprono dalla barra in basso
+  pannello: typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches ? null : 'lista',
   mostraTrade: true,
   magnete: false,
   benvenuto: true,
@@ -118,6 +128,8 @@ export function usaStato<T>(scegli: (s: Stato) => T): T {
 // ─── quello che vale solo finché l'app è aperta ───────────────────────────────
 export interface Vivo {
   finestra: null | 'comandi' | 'impostazioni' | 'indicatori' | 'importa' | 'aiuto';
+  /** sul telefono gli strumenti di disegno stanno chiusi finché non servono */
+  disegnaAperto: boolean;
   testoComandi: string;
   strumento: string | null;
   disegnoScelto: { cella: number; id: string } | null;
@@ -128,7 +140,7 @@ export interface Vivo {
   prezzi: Record<string, { ultimo: number; prima?: number }>;
   replay: null | { cella: number; fase: 'scegli' | 'attivo'; gioca: boolean; velocita: number; ora?: number; fine?: boolean; posizione?: { lato: 'long' | 'short'; prezzo: number; t: number }; chiusi: number[] };
 }
-let vivo: Vivo = { finestra: null, testoComandi: '', strumento: null, disegnoScelto: null, tradeScelto: null, escursione: null, messaggi: [], prezzi: {}, replay: null };
+let vivo: Vivo = { finestra: null, disegnaAperto: false, testoComandi: '', strumento: null, disegnoScelto: null, tradeScelto: null, escursione: null, messaggi: [], prezzi: {}, replay: null };
 const ascoltatoriVivo = new Set<() => void>();
 export const adesso = () => vivo;
 export function muovi(f: Partial<Vivo> | ((v: Vivo) => Partial<Vivo>)) {

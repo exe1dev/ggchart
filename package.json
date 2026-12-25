@@ -1,12 +1,13 @@
 {
   "name": "gg-chart",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GG Chart: i grafici di GG Tracker, sul tuo computer",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4199",
+    "sito": "vite build --mode sito --outDir sito",
     "anteprima": "vite build --mode anteprima --outDir anteprima",
     "giro": "node test/giro.mjs",
     "desktop": "npm run build && electron .",

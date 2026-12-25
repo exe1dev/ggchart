@@ -89,10 +89,18 @@ export function rimettiCopia(testo: string) {
   cambia((s) => ({ ...s, ...j.stato, impostazioni: { ...s.impostazioni, ...j.stato!.impostazioni, chiavi: s.impostazioni.chiavi } }));
 }
 
-async function foto() {
+async function foto(appunti = false) {
   const g = attivo();
   if (!g) return;
   const r = await fetch(g.foto());
+  if (appunti) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': r.blob() })]);
+      return messaggio('Grafico copiato: incollalo dove vuoi.');
+    } catch {
+      return messaggio('Questo browser non lascia copiare le immagini. Usa «Salva immagine».');
+    }
+  }
   const c = ora().celle[ora().attiva];
   salvaFile(`gg-chart-${leggibile(c.simbolo).replace('/', '')}-${c.periodo}.png`, await r.blob());
   if (g.nomeFonte === 'massive' || g.nomeFonte === 'twelve') messaggio('Immagine salvata per te. I piani personali non permettono di pubblicare i loro dati.');
@@ -110,6 +118,30 @@ export function esegui(a: Azione) {
     case 'livello': return g?.livello(a.prezzo);
     case 'vai': return cambiaCella(attiva, { ancora: a.t });
     case 'dividi': return cambia({ disposizione: a.n, attiva: Math.min(attiva, a.n - 1) });
+    case 'tipo': return cambiaCella(attiva, { tipo: a.tipo });
+    case 'scala': return cambiaCella(attiva, { scala: a.scala });
+    case 'salva-spazio': {
+      const nome = a.nome.trim().slice(0, 30);
+      if (!nome) return;
+      cambia((s) => ({ spazi: [...s.spazi.filter((x) => x.nome.toLowerCase() !== nome.toLowerCase()), { nome, celle: s.celle.map((c) => ({ ...c, ancora: undefined })), disposizione: s.disposizione }] }));
+      return messaggio(`Spazio «${nome}» salvato. Per riaprirlo scrivi il suo nome.`);
+    }
+    case 'apri-spazio': {
+      const sp = ora().spazi.find((x) => x.nome === a.nome);
+      if (!sp) return;
+      if (adesso().replay) { grafici.get(adesso().replay!.cella)?.esciReplay(); muovi({ replay: null }); }
+      return cambia({ celle: sp.celle, disposizione: sp.disposizione, attiva: 0 });
+    }
+    case 'togli-spazio': return cambia((s) => ({ spazi: s.spazi.filter((x) => x.nome !== a.nome) }));
+    case 'nascondi-disegni': return cambia((s) => ({ disegniNascosti: !s.disegniNascosti }));
+    case 'togli-disegni': {
+      const sim = celle[attiva].simbolo;
+      const n = ora().disegni[sim]?.length ?? 0;
+      if (!n) return messaggio('Su questo simbolo non ci sono disegni.');
+      cambia((s) => ({ disegni: { ...s.disegni, [sim]: [] } }));
+      return messaggio(`${n} disegni tolti da ${leggibile(sim)}.`);
+    }
+    case 'copia-foto': return void foto(true);
     case 'replay': return iniziaReplay();
     case 'oggi': return celle[attiva].ancora ? cambiaCella(attiva, { ancora: undefined }) : g?.adOggi();
     case 'foto': return void foto();

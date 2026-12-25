@@ -17,4 +17,4 @@ const daLink = () => { const h = location.hash; if (h.startsWith('#trade?')) { h
 daLink();
 addEventListener('hashchange', daLink);
 createRoot(document.getElementById('app')!).render(<App />);
-if (import.meta.env.MODE === 'production' && 'serviceWorker' in navigator && location.protocol.startsWith('http')) void navigator.serviceWorker.register('./sw.js');
+if (import.meta.env.MODE !== 'anteprima' && import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) void navigator.serviceWorker.register('./sw.js');

@@ -40,7 +40,13 @@ export class Controllo {
   private detto = '';
   private osserva: ResizeObserver;
 
-  constructor(private i: number, dom: HTMLElement, private avvisa: (a: Avviso | null) => void, private suVivo: (s: StatoVivo) => void) {
+  private stretto = false;
+  /** altezza, in pixel, delle scritte sopra le candele: titolo, valori e una riga per ogni media */
+  private get sopra() {
+    const medie = (ora().celle[this.i]?.indicatori ?? []).filter((x) => INDICATORI.find((d) => d.nome === x.nome)?.sopra).length;
+    return 62 + 20 * medie + (this.stretto ? 4 : 0);
+  }
+  constructor(private i: number, private dom: HTMLElement, private avvisa: (a: Avviso | null) => void, private suVivo: (s: StatoVivo) => void) {
     registraIndicatori();
     registraFigure();
     this.chart = init(dom, {
@@ -57,7 +63,8 @@ export class Controllo {
     this.chart.subscribeAction('onCrosshairChange', (c) => this.mirino(c as { x?: number; y?: number; paneId?: string } | undefined));
     dom.addEventListener('wheel', this.rotella, { capture: true, passive: false });
     dom.addEventListener('pointerleave', () => { if (grafici.size > 1) grafici.forEach((g) => g !== this && g.chart.executeAction('onCrosshairChange', {})); });
-    this.osserva = new ResizeObserver(() => { this.chart.resize(); this.respiro(); });
+    // l'altezza nuova del riquadro delle candele si conosce solo dopo che la libreria si è ridisposta
+    this.osserva = new ResizeObserver(() => { this.chart.resize(); this.respiro(); requestAnimationFrame(() => { if (grafici.get(this.i) === this) this.respiro(); }); });
     this.osserva.observe(dom);
     grafici.set(i, this);
   }
@@ -74,7 +81,10 @@ export class Controllo {
   /** Le candele stanno sotto le scritte in alto, anche nei grafici piccoli. */
   private respiro() {
     const h = this.chart.getSize('candle_pane')?.height ?? 0;
-    if (h > 0) this.chart.overrideYAxis({ paneId: 'candle_pane', gap: { top: Math.min(0.4, Math.max(0.12, 84 / h)), bottom: 0.08 } });
+    // scala e margini insieme: cambiare la scala da sola azzererebbe i margini
+    if (h > 0) this.chart.overrideYAxis({ paneId: 'candle_pane', name: this.scala, gap: { top: Math.min(0.4, Math.max(0.12, this.sopra / h)), bottom: 0.08 } });
+    const stretto = this.dom.clientWidth < 560;
+    if (stretto !== this.stretto) { this.stretto = stretto; this.vesti(); }
   }
 
   // rotella in verticale = zoom sul punto del mouse, in orizzontale = si scorre
@@ -276,8 +286,12 @@ export class Controllo {
   vesti() {
     const s = ora();
     this.chart.setTimezone(s.fuso);
-    this.chart.setStyles(stile(s.tema, this.decimali, giornaliero(this.periodo), s.fuso, s.disposizione === 4));
+    const c = s.celle[this.i];
+    this.chart.setStyles(stile(s.tema, this.decimali, giornaliero(this.periodo), s.fuso, s.disposizione === 4 || this.stretto, c?.tipo));
+    const scala = c?.scala ?? 'normal';
+    if (scala !== this.scala) { this.scala = scala; this.respiro(); }
   }
+  private scala = 'normal';
   get decimali() { return this.chart.getSymbol()?.pricePrecision ?? 2; }
 
   indicatori(lista: Cella['indicatori']) {
@@ -399,7 +413,7 @@ export class Controllo {
   /** Porta il grafico ai disegni salvati: aggiunge quelli che mancano, toglie quelli in più. */
   rimettiDisegni() {
     if (!this.barre().length) return;
-    const voluti = ora().disegni[this.simbolo] ?? [];
+    const voluti = ora().disegniNascosti ? [] : ora().disegni[this.simbolo] ?? [];
     const ci = this.chart.getOverlays({ groupId: 'disegni' });
     for (const o of ci) if (o.id !== this.inCorso && !voluti.some((d) => d.id === o.id)) this.chart.removeOverlay({ id: o.id });
     for (const d of voluti) {

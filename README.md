@@ -14,10 +14,20 @@ Serve Node.js 22 o più recente.
 | `npm run desktop` | apre l'app desktop |
 | `npm run pacchetto:win` | crea installazione e zip per Windows (da un PC Windows) |
 | `npm run pacchetto:mac` | crea il pacchetto Mac (da un Mac) |
-| `makensis -DVERSIONE=0.1.0 installazione/windows.nsi` | crea l'installazione Windows senza un PC Windows, dopo `npm run build && npx electron-builder --win dir` |
+| `npm run sito` | crea la versione che vive dentro GG Tracker, all'indirizzo `/chart` (cartella `sito/`, da copiare in `public/chart` del sito) |
+| `makensis -DVERSIONE=0.2.0 installazione/windows.nsi` | crea l'installazione Windows senza un PC Windows, dopo `npm run build && npx electron-builder --win dir` |
 | `npm test` | controlla dati, comandi, CSV e link |
 
 Con l'app avviata da `npm run build && npm run preview`, altre tre prove usano un Chrome vero: `node test/giro.mjs`, `node test/fornitori.mjs` (Twelve Data e Massive finti) e `node test/link.mjs`.
+
+## Cosa c'è nella 0.2
+
+- Tipo di grafico (candele piene o vuote, barre, linea) e scala del prezzo normale, logaritmica o in percentuale, dal menu accanto a Replay o scrivendo `log`, `barre`, `linea`.
+- Spazi salvati: `salva spazio Mattina` conserva grafici, simboli, tempi e indicatori; scrivendo `Mattina` si riapre.
+- Misura al volo: Maiusc e clic sul grafico.
+- Occhio per nascondere i disegni senza perderli, copia dell'immagine negli appunti.
+- Curva dei risultati sopra l'elenco dei trade.
+- Telefono: barra in basso, pannelli a foglio, finestre a tutto schermo.
 
 ## Prezzi
 

@@ -71,6 +71,33 @@ export function Lista() {
   );
 }
 
+/** Somma dei risultati trade dopo trade: in R se ci sono gli stop, altrimenti in denaro. */
+function Curva({ lista }: { lista: Trade[] }) {
+  const punti = useMemo(() => {
+    const chiusi = lista.filter((t) => t.uscita).sort((a, b) => a.uscita!.t - b.uscita!.t);
+    const inR = chiusi.length > 0 && chiusi.every((t) => erre(t) != null);
+    let somma = 0;
+    return { inR, v: chiusi.map((t) => (somma += (inR ? erre(t) : pnl(t)) ?? 0)) };
+  }, [lista]);
+  if (punti.v.length < 3) return null;
+  const v = [0, ...punti.v];
+  const min = Math.min(...v), max = Math.max(...v), alto = max - min || 1;
+  const x = (k: number) => (k / (v.length - 1)) * 100;
+  const y = (n: number) => 38 - ((n - min) / alto) * 34;
+  const linea = v.map((n, k) => `${k ? 'L' : 'M'}${x(k).toFixed(2)},${y(n).toFixed(2)}`).join('');
+  const fine = v.at(-1)!;
+  return (
+    <figure className="curva" title="Somma dei risultati, un trade dopo l'altro">
+      <figcaption><span className="muto">Andamento</span><span className={`num ${fine >= 0 ? 'su' : 'giu'}`}>{fine >= 0 ? '+' : ''}{punti.inR ? `${fine.toFixed(1)}R` : n2(fine)}</span></figcaption>
+      <svg viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" x2="100" y1={y(0)} y2={y(0)} className="zero" />
+        <path d={`${linea}L100,${y(0)}L0,${y(0)}Z`} className={`area ${fine >= 0 ? 'su' : 'giu'}`} />
+        <path d={linea} className={`linea ${fine >= 0 ? 'su' : 'giu'}`} />
+      </svg>
+    </figure>
+  );
+}
+
 export function Trades() {
   const trade = usaStato((s) => s.trade);
   const mostra = usaStato((s) => s.mostraTrade);
@@ -124,6 +151,7 @@ export function Trades() {
         {origine === 'veri' && <div><dt>Profit factor</dt><dd>{r.profitFactor == null ? '–' : r.profitFactor.toFixed(2)}</dd></div>}
         <div title={`Calcolato sui ${r.conErre} trade che hanno uno stop`}><dt>R medio</dt><dd>{r.erreMedio == null ? '–' : `${r.erreMedio >= 0 ? '+' : ''}${r.erreMedio.toFixed(2)}`}</dd></div>
       </dl>
+      <Curva lista={lista} />
       <label className="spunta"><input type="checkbox" checked={mostra} onChange={(e) => cambia({ mostraTrade: e.target.checked })} /> Mostrali sul grafico</label>
       <ul className="righe trade" onKeyDown={muoviti}>
         {lista.slice(0, quanti).map((x) => {

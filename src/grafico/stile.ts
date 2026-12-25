@@ -3,7 +3,7 @@ import type { DeepPartial, KLineData, Styles } from 'klinecharts';
 const MONO = "'Space Mono', monospace";
 const TESTO = "'DM Sans Variable', sans-serif";
 
-export function stile(tema: 'scuro' | 'chiaro', dec: number, giorn: boolean, fuso: string, stretto = false): DeepPartial<Styles> {
+export function stile(tema: 'scuro' | 'chiaro', dec: number, giorn: boolean, fuso: string, stretto = false, tipo: 'candle_solid' | 'candle_stroke' | 'ohlc' | 'area' = 'candle_solid'): DeepPartial<Styles> {
   const s = tema === 'scuro';
   const su = s ? '#22C55E' : '#15803D';
   const giu = s ? '#DC2626' : '#C81E1E';
@@ -19,6 +19,8 @@ export function stile(tema: 'scuro' | 'chiaro', dec: number, giorn: boolean, fus
   return {
     grid: { horizontal: { color: riga }, vertical: { color: riga } },
     candle: {
+      type: tipo,
+      area: { lineColor: s ? '#EDE7F6' : '#2B1840', lineSize: 1.6, smooth: false, point: { show: true, color: s ? '#C4A0E8' : '#6A3D8F', radius: 4, rippleColor: 'rgba(196,160,232,0.3)', rippleRadius: 8, animation: true, animationDuration: 1000 }, backgroundColor: [{ offset: 0, color: s ? 'rgba(106,61,143,0.02)' : 'rgba(106,61,143,0.02)' }, { offset: 1, color: s ? 'rgba(106,61,143,0.38)' : 'rgba(106,61,143,0.22)' }] },
       bar: { upColor: su, downColor: giu, noChangeColor: muto, upBorderColor: su, downBorderColor: giu, noChangeBorderColor: muto, upWickColor: su, downWickColor: giu, noChangeWickColor: muto },
       priceMark: {
         high: { color: muto, textFamily: MONO, textSize: 10 },

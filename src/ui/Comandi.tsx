@@ -4,7 +4,7 @@ import { interpreta } from '../comandi';
 import { cerca } from '../dati/gestore';
 import type { Risultato } from '../dati/tipi';
 import { attivo } from '../grafico/controllo';
-import { adesso, muovi } from '../stato';
+import { adesso, muovi, ora } from '../stato';
 
 export function Comandi() {
   const [testo, setTesto] = useState(adesso().testoComandi);
@@ -21,7 +21,7 @@ export function Comandi() {
     return () => { valido = false; clearTimeout(id); };
   }, [testo]);
 
-  const proposte = useMemo(() => interpreta(testo, trovati, attivo()?.decimali), [testo, trovati]);
+  const proposte = useMemo(() => interpreta(testo, trovati, attivo()?.decimali, ora().spazi.map((s) => s.nome)), [testo, trovati]);
   const scelta = Math.min(k, proposte.length - 1);
   useEffect(() => { elenco.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }, [scelta]);
   const vai = (i: number) => {

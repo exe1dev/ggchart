@@ -40,8 +40,9 @@ export function Cella({ i }: { i: number }) {
   const indicatori = JSON.stringify(cella.indicatori);
   useEffect(() => { g()?.indicatori(JSON.parse(indicatori)); }, [i, indicatori]);
   useEffect(() => { g()?.mostra(cella); }, [i, cella]);
-  useEffect(() => { g()?.vesti(); }, [i, tema, fuso, quattro]);
-  useEffect(() => { g()?.rimettiDisegni(); }, [i, disegni, conto]);
+  useEffect(() => { g()?.vesti(); }, [i, tema, fuso, quattro, cella.tipo, cella.scala]);
+  const nascosti = usaStato((s) => s.disegniNascosti);
+  useEffect(() => { g()?.rimettiDisegni(); }, [i, disegni, conto, nascosti]);
   useEffect(() => { g()?.trade(); }, [i, trade, mostraTrade, tradeScelto]);
   useEffect(() => { g()?.avvisi(); }, [i, avvisi]);
   useEffect(() => { if (adesso().strumento && adesso().strumento !== 'testo?' && attiva) g()?.disegna(adesso().strumento!); }, [magnete]);
@@ -80,6 +81,10 @@ export function Cella({ i }: { i: number }) {
       </header>
       <div
         className="tela" ref={dom}
+        onPointerDownCapture={(e) => {
+          // Maiusc e clic: misura al volo, senza passare dalla barra
+          if (e.shiftKey && e.button === 0 && !strumento && !replay) { cambia({ attiva: i }); iniziaDisegno('ggMisura'); }
+        }}
         onClickCapture={(e) => {
           if (replay !== 'scegli') return;
           const p = punto(e);

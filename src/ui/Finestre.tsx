@@ -159,6 +159,7 @@ export function Aiuto() {
     ...STRUMENTI.filter((s) => s.tasto).map((s) => [`Alt ${s.tasto}`, s.titolo] as [string, string]),
     ['Spazio', 'Nel replay: avvia e ferma'], ['Freccia destra e sinistra', 'Nel replay: una candela avanti o indietro'],
     ['Freccia su e giù', "Nell'elenco trade: passa da uno all'altro"], ['Tasto destro', 'Sul grafico: avviso, livello, replay. Su un disegno: lo toglie'],
+    ['Maiusc e clic', 'Misura al volo da quel punto'],
     ['Canc', 'Toglie il disegno scelto'], ['Ctrl Z', "Annulla l'ultimo disegno"], ['Esc', 'Annulla'],
   ];
   return <Finestra titolo="Tasti rapidi"><dl className="tasti">{righe.map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl></Finestra>;
