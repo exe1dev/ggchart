@@ -1,0 +1,87 @@
+// Giro completo dell'app in un browser vero. Uso: npx vite preview --port 4199, poi node test/giro.mjs [cartella foto]
+import { chromium } from 'playwright-core';
+import { writeFileSync } from 'node:fs';
+const dir = process.argv[2] ?? '/tmp/foto';
+const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 860 }, locale: 'it-IT', timezoneId: 'Europe/Rome', acceptDownloads: true });
+const p = await c.newPage();
+const errori = [];
+p.on('pageerror', (e) => errori.push(e.message));
+p.on('console', (m) => m.type() === 'error' && errori.push(m.text()));
+const foto = (n) => p.screenshot({ path: `${dir}/${n}.png` });
+let ko = 0;
+const vero = (n, x, extra = '') => { if (!x) ko++; console.log(x ? 'ok ' : 'NO ', n, x ? '' : extra); };
+const stato = () => p.evaluate(() => window.ggchart.stato());
+await p.goto('http://localhost:4199/');
+await p.waitForTimeout(1500);
+await foto('01-apertura');
+await p.keyboard.type('5'); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+vero('una cifra cambia timeframe', (await stato()).grafico.periodo === '5m');
+await p.getByRole('button', { name: 'Resto sui simulati' }).click();
+await p.keyboard.type('ema 50'); await p.waitForTimeout(500); await foto('02-comandi'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+vero('ema 50 aggiunta', (await stato()).grafico.indicatori.some((i) => i.nome === 'EMA' && i.parametri[0] === 50));
+await p.keyboard.type('rsi'); await p.waitForTimeout(100); await p.keyboard.press('Enter');
+// disegni
+const tela = await p.locator('.tela').first().boundingBox();
+const clic = (x, y) => p.mouse.click(tela.x + tela.width * x, tela.y + tela.height * y);
+await p.keyboard.press('Alt+t'); await clic(0.3, 0.5); await p.mouse.move(tela.x + 400, tela.y + 200); await clic(0.5, 0.3); await p.waitForTimeout(200);
+vero('trendline salvata', (await stato()).disegni.length === 1, JSON.stringify((await stato()).disegni));
+await p.keyboard.press('Alt+p'); await clic(0.62, 0.4); await clic(0.66, 0.5); await clic(0.7, 0.2); await p.waitForTimeout(200);
+vero('posizione salvata', (await stato()).disegni.length === 2);
+await p.keyboard.press('Alt+m'); await clic(0.1, 0.5); await clic(0.22, 0.3); await p.waitForTimeout(200);
+await clic(0.05, 0.1);
+const s = await stato();
+await p.keyboard.type(`avviso ${(s.prezzo * 1.01).toFixed(2)}`); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+vero('avviso messo', (await stato()).avvisi.length === 1);
+await foto('03-disegni');
+await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
+vero('annulla toglie la misura', (await stato()).disegni.length === 2);
+await p.reload(); await p.waitForTimeout(1500);
+vero('disegni dopo il riavvio', (await stato()).disegni.length === 2);
+// trade: un file nel formato vero di «Porta via i tuoi dati»
+const testa = 'Data,Ticker,Direzione,Quantita,Prezzo Entrata,Prezzo Uscita,Commissione,Swap,P&L,P&L %,Ora Entrata,Ora Uscita,Data Entrata,Stop Loss,Take Profit,Strategia,Note,Stato';
+await p.evaluate(() => window.ggchart.esegui({ fai: 'apri', simbolo: 'DEMO:ALFA', periodo: '5m' })); await p.waitForTimeout(600);
+const barre = await p.evaluate(() => window.ggchart.barre());
+const giorno = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(t);
+const ora = (t) => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }).format(t);
+const righe = [[80, 45, 'LONG', 'Breakout'], [180, 20, 'SHORT', 'Breakout'], [330, 28, 'LONG', 'Pullback'], [420, 50, 'SHORT', 'Pullback']].map(([k, d, lato, strat]) => {
+  const e = barre.at(-k), u = barre.at(-k + d);
+  const stop = lato === 'LONG' ? e.close * 0.996 : e.close * 1.004;
+  const altro = giorno(e.timestamp) !== giorno(u.timestamp);
+  return [giorno(u.timestamp), 'DEMO:ALFA', lato, 50, e.close.toFixed(2), u.close.toFixed(2), 1.5, 0, '', '', ora(e.timestamp), ora(u.timestamp), altro ? giorno(e.timestamp) : '', stop.toFixed(2), '', strat, '"Ingresso, dopo il ritest"', 'chiusa'].join(',');
+});
+writeFileSync('/tmp/gg.csv', [testa, ...righe].join('\n'));
+await p.getByRole('button', { name: 'I tuoi trade' }).click();
+await p.getByRole('button', { name: 'Importa un CSV' }).first().click();
+await p.locator('input[type=file]').first().setInputFiles('/tmp/gg.csv'); await p.waitForTimeout(300);
+await foto('04-importa');
+await p.locator('input[type=file]').first().setInputFiles('/tmp/gg.csv'); await p.waitForTimeout(200);
+vero('reimport senza doppioni', (await p.evaluate(() => window.ggchart.trade().length)) === 4);
+await p.keyboard.press('Escape');
+await p.locator('.trade .riga').first().click(); await p.waitForTimeout(900);
+await foto('05-trade');
+await p.keyboard.press('ArrowDown'); await p.waitForTimeout(900); await foto('06-trade-2');
+// replay
+await p.getByRole('button', { name: 'Replay' , exact: true }).first().click(); await clic(0.4, 0.5); await p.waitForTimeout(500);
+await p.locator('.replay').waitFor();
+await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+await p.locator('.replay').getByRole('button', { name: 'Long' }).click();
+await p.keyboard.press('Space'); await p.waitForTimeout(3300); await foto('07-replay'); await p.keyboard.press('Space');
+await p.locator('.replay').getByRole('button', { name: 'Chiudi', exact: true }).click();
+vero('trade di prova separato', (await p.evaluate(() => window.ggchart.trade().filter((t) => t.origine === 'prova').length)) === 1);
+await p.getByRole('button', { name: 'Esci dal replay' }).click(); await p.waitForTimeout(400);
+// quattro grafici
+await p.keyboard.type('dividi 4'); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
+await p.mouse.move(600, 250); await p.waitForTimeout(300); await foto('08-quattro');
+vero('quattro grafici', (await p.locator('.cella').count()) === 4);
+await p.keyboard.type('dividi 1'); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+await p.keyboard.type('tema'); await p.waitForTimeout(100); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await foto('09-chiaro');
+await p.keyboard.type('aapl 5m'); await p.waitForTimeout(500); await p.keyboard.press('Enter'); await p.waitForTimeout(800); await foto('10-senza-chiave');
+await p.getByRole('button', { name: 'Impostazioni' }).click(); await p.waitForTimeout(200); await foto('11-impostazioni'); await p.keyboard.press('Escape');
+await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(500); await foto('12-stretto');
+// senza rete: l'app si apre lo stesso
+await p.setViewportSize({ width: 1440, height: 860 }); await p.reload(); await p.waitForTimeout(1000); await c.setOffline(true); await p.reload(); await p.waitForTimeout(1200);
+vero('si apre senza rete', await p.locator('.cerca').isVisible());
+vero('nessun errore in console', errori.length === 0, errori.slice(0, 5).join(' | '));
+await b.close();
+process.exit(ko ? 1 : 0);

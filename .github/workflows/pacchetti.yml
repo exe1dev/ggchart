@@ -1,0 +1,25 @@
+# Costruisce i programmi di installazione su computer veri, uno Windows e uno Mac.
+name: Pacchetti
+on:
+  workflow_dispatch:
+  push: { branches: [gg-chart-app], tags: ['v*'] }
+permissions: { contents: read }
+jobs:
+  pacchetto:
+    strategy:
+      matrix: { include: [{ os: windows-latest, comando: 'pacchetto:win' }, { os: macos-latest, comando: 'pacchetto:mac' }] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run ${{ matrix.comando }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            pacchetti/*.exe
+            pacchetti/*.zip
+            pacchetti/*.dmg

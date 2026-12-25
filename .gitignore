@@ -1,4 +1,4 @@
-/node_modules
-/dist
-/website
-/docs/.vitepress/cache
+node_modules/
+dist/
+anteprima/
+pacchetti/

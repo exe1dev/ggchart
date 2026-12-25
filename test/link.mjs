@@ -1,0 +1,20 @@
+// Un trade passato da fuori con un link: si apre, non si ripete, un link sbagliato lo dice.
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 760 }, timezoneId: 'Europe/Rome' })).newPage();
+let ko = 0;
+const vero = (n, x, e = '') => { if (!x) ko++; console.log(x ? 'ok ' : 'NO ', n, x ? '' : e); };
+const base = 'http://localhost:4199/';
+await p.goto(base); await p.waitForTimeout(700);
+await p.evaluate(() => window.ggchart.esegui({ fai: 'periodo', periodo: '5m' })); await p.waitForTimeout(500);
+const [e, u] = await p.evaluate(() => [window.ggchart.barre().at(-900) ?? window.ggchart.barre().at(5), window.ggchart.barre().at(-860) ?? window.ggchart.barre().at(45)]);
+const iso = (t) => new Date(t).toISOString();
+const link = `#trade?${new URLSearchParams({ simbolo: 'DEMO:ALFA', lato: 'long', quantita: '10', entrata: e.close.toFixed(2), entrataOra: iso(e.timestamp), stop: (e.close * 0.995).toFixed(2), target: (e.close * 1.01).toFixed(2), uscita: u.close.toFixed(2), uscitaOra: iso(u.timestamp), strategia: 'Breakout' })}`;
+await p.goto('about:blank'); await p.goto(base + link); await p.waitForTimeout(1200);
+vero('il trade si apre', (await p.evaluate(() => window.ggchart.trade().length)) === 1 && (await p.evaluate(() => window.ggchart.stato().grafico.simbolo)) === 'DEMO:ALFA');
+await p.screenshot({ path: '/tmp/foto/23-link.png' });
+await p.evaluate((l) => { location.hash = l; }, link); await p.waitForTimeout(500);
+vero('non si ripete', (await p.evaluate(() => window.ggchart.trade().length)) === 1);
+await p.evaluate(() => { location.hash = '#trade?simbolo=AAPL&lato=long'; }); await p.waitForTimeout(300);
+vero('un link sbagliato lo dice', await p.getByText('Servono prezzo e ora di entrata').isVisible());
+await b.close(); process.exit(ko ? 1 : 0);

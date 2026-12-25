@@ -1,37 +1,50 @@
-<h1 align="center">KLineChart Pro</h1>
-<p align="center">Financial chart built out of the box based on KLineChart.</p>
+# GG Chart
 
-<div align="center">
+I grafici di GG Tracker, sul tuo computer. App desktop e app web installabile, con lo stesso codice.
 
-[![Version](https://badgen.net/npm/v/@klinecharts/pro)](https://www.npmjs.com/package/@klinecharts/pro)
-[![Size](https://badgen.net/bundlephobia/minzip/@klinecharts/pro@latest)](https://bundlephobia.com/package/@klinecharts/pro@latest)
-[![Typescript](https://badgen.net/npm/types/@klinecharts/pro)](dist/index.d.ts)
-[![LICENSE](https://badgen.net/github/license/klinecharts/pro)](LICENSE)
+## Avvio
 
-</div>
+Serve Node.js 22 o più recente.
 
-## Install
-### Using npm or yarn
-```bash
-# using npm
-npm install @klinecharts/pro --save
+| Comando | Cosa fa |
+|---|---|
+| `npm install` | scarica le librerie |
+| `npm run dev` | apre l'app nel browser mentre la modifichi |
+| `npm run build` | crea la versione da pubblicare in `dist/` |
+| `npm run desktop` | apre l'app desktop |
+| `npm run pacchetto:win` | crea installazione e zip per Windows (da un PC Windows) |
+| `npm run pacchetto:mac` | crea il pacchetto Mac (da un Mac) |
+| `npm test` | controlla dati, comandi, CSV e link |
 
-# using yarn
-yarn add @klinecharts/pro
+Con l'app avviata da `npm run build && npm run preview`, altre tre prove usano un Chrome vero: `node test/giro.mjs`, `node test/fornitori.mjs` (Twelve Data e Massive finti) e `node test/link.mjs`.
+
+## Prezzi
+
+Ognuno usa la propria chiave di Twelve Data o Massive. Le candele vanno dal fornitore al computer dell'utente, senza passare da GG Tracker. Nell'app desktop la chiave è cifrata dal sistema; nel browser resta nel browser, non cifrata. Senza chiave si vedono prezzi simulati, sempre dichiarati.
+
+Le licenze personali valgono per l'uso proprio: le candele non si pubblicano e non si rivendono.
+
+## Aprire un trade da fuori
+
+Dal registro costruito con la skill, o da qualunque pagina:
+
+```
+https://<indirizzo di GG Chart>/#trade?simbolo=AAPL&lato=long&quantita=10&entrata=230.5&entrataOra=2026-12-23T15:30:00Z&stop=228&target=236&uscita=234&uscitaOra=2026-12-23T18:00:00Z&strategia=Breakout
+ggchart://trade?simbolo=AAPL&lato=long&entrata=230.5&entrataOra=2026-12-23T15:30:00Z
 ```
 
-### Using unpkg or jsDelivr
-```html
-<!-- using unpkg -->
-<script src="https://unpkg.com/@klinecharts/pro/dist/klinecharts-pro.umd.js"></script>
+Obbligatori: `simbolo`, `lato` (`long` o `short`), `entrata`, `entrataOra`. Le ore vogliono il fuso (`Z` o `+01:00`). Il trade si aggiunge a quelli dell'utente una volta sola.
 
-<!-- using jsdelivr -->
-<script src="https://cdn.jsdelivr.net/npm/@klinecharts/pro/dist/klinecharts-pro.umd.js"></script>
-```
+Per più trade insieme c'è il CSV esportato da GG Tracker. Dentro la pagina, `window.ggchart` dà gli stessi comandi: `esegui`, `cerca`, `stato`, `barre`, `trade`, `apriTrade`, `importaTrade`. Le chiavi non passano mai di lì.
 
-## Docs
-+ [中文](https://pro.klinecharts.com)
-+ [English](https://pro.klinecharts.com/en-US)
+## Dove sta cosa
 
-## ©️ License
-KLineChart Pro is available under the Apache License V2.
+- `src/dati/` fornitori, limiti di chiamate, archivio delle candele
+- `src/grafico/` grafico, disegni, indicatori, replay
+- `src/trade/` lettura CSV, link, conti in R
+- `src/ui/` schermate
+- `electron/` app desktop
+
+## Attribuzioni
+
+Il motore dei grafici è [KLineChart](https://github.com/klinecharts/KLineChart), licenza Apache 2.0: vedi `public/NOTICE.txt` e `public/LICENZA-KLineChart.txt`. La licenza del codice di GG Chart è ancora da scegliere.

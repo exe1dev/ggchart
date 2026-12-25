@@ -1,0 +1,17 @@
+appId: it.ggtracker.chart
+productName: GG Chart
+directories: { output: pacchetti, buildResources: public/icone }
+files: [dist/**, electron/**, package.json, "!node_modules/**"]
+icon: public/icone/icona-1024.png
+win:
+  target: [{ target: nsis, arch: [x64] }, { target: zip, arch: [x64] }]
+  artifactName: GG-Chart-${version}-Windows.${ext}
+nsis: { oneClick: true, perMachine: false, language: "1040", deleteAppDataOnUninstall: false }
+mac:
+  identity: "-"
+  artifactName: GG-Chart-${version}-Mac.${ext}
+  target: [{ target: dmg, arch: [universal] }]
+  category: public.app-category.finance
+linux: { target: [dir] }
+protocols: [{ name: GG Chart, schemes: [ggchart] }]
+publish: null
