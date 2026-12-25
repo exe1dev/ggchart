@@ -2,7 +2,7 @@
 name: Pacchetti
 on:
   workflow_dispatch:
-  push: { branches: [gg-chart-app], tags: ['v*'] }
+  push: { tags: ['v*'] }
 permissions: { contents: read }
 jobs:
   pacchetto:

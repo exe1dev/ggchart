@@ -14,6 +14,7 @@ Serve Node.js 22 o più recente.
 | `npm run desktop` | apre l'app desktop |
 | `npm run pacchetto:win` | crea installazione e zip per Windows (da un PC Windows) |
 | `npm run pacchetto:mac` | crea il pacchetto Mac (da un Mac) |
+| `makensis -DVERSIONE=0.1.0 installazione/windows.nsi` | crea l'installazione Windows senza un PC Windows, dopo `npm run build && npx electron-builder --win dir` |
 | `npm test` | controlla dati, comandi, CSV e link |
 
 Con l'app avviata da `npm run build && npm run preview`, altre tre prove usano un Chrome vero: `node test/giro.mjs`, `node test/fornitori.mjs` (Twelve Data e Massive finti) e `node test/link.mjs`.
